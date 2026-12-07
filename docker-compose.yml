@@ -1,0 +1,53 @@
+name: gallery-mysql
+
+services:
+  web:
+    image: mivlgu-webdev:1.0
+    pull_policy: never
+    platform: linux/amd64
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        chown www-data:www-data /var/www/html/img/uploads
+        exec mivlgu-entrypoint.sh "$$@"
+      - --
+    command: [supervisord, -c, /etc/supervisor/conf.d/mivlgu.conf]
+    ports:
+      - "127.0.0.1:5184:5173"
+    volumes:
+      - ./backend:/var/www/html
+      - ./frontend:/var/www/frontend
+      - frontend_node_modules:/var/www/frontend/node_modules
+      - uploads:/var/www/html/img/uploads
+    environment:
+      DB_HOST: db
+      DB_NAME: gallery
+      DB_USER: gallery
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: gallery
+      MYSQL_USER: gallery
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-gallery.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT id FROM sections LIMIT 1"']
+      interval: 3s
+      timeout: 4s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  frontend_node_modules:
+  mysql_data:
+  uploads:
