@@ -17,6 +17,7 @@ final class Section
         return $this->db->select('SELECT id, title FROM sections ORDER BY id');
     }
 
+    // Проверяет, что выбранный в форме раздел есть в базе.
     public function exists(int $id): bool
     {
         return $this->db->select('SELECT id FROM sections WHERE id = :id', ['id' => $id]) !== [];

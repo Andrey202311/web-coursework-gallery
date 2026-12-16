@@ -8,13 +8,14 @@ use Core\PaintingForm;
 use Core\PaintingImage;
 use Core\Response;
 
-require_once __DIR__ . '/../../config.php';
-require_once __DIR__ . '/../../core/models/Painting.php';
-require_once __DIR__ . '/../../core/models/Section.php';
-require_once __DIR__ . '/../../core/Response.php';
-require_once __DIR__ . '/../../core/AdminSession.php';
-require_once __DIR__ . '/../../core/PaintingImage.php';
-require_once __DIR__ . '/../../core/PaintingForm.php';
+require_once __DIR__ . '/../../../config.php';
+require_once __DIR__ . '/../../../core/models/Painting.php';
+require_once __DIR__ . '/../../../core/models/Artist.php';
+require_once __DIR__ . '/../../../core/models/Section.php';
+require_once __DIR__ . '/../../../core/Response.php';
+require_once __DIR__ . '/../../../core/AdminSession.php';
+require_once __DIR__ . '/../../../core/PaintingImage.php';
+require_once __DIR__ . '/../../../core/PaintingForm.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 if (!in_array($method, ['GET', 'POST', 'DELETE'], true)) {
@@ -74,7 +75,7 @@ try {
         if ($uploaded === null) {
             throw new InvalidArgumentException('Выберите изображение картины.');
         }
-        $newId = $paintings->create($fields + ['image' => $uploaded]);
+        $newId = $db->transaction(fn () => $paintings->create($fields + ['image' => $uploaded]));
         $uploaded = null;
         Response::json(['id' => $newId], 201);
     }

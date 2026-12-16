@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Catalog from './pages/Catalog.jsx';
 import Painting from './pages/Painting.jsx';
 import Admin from './pages/Admin.jsx';
+import Editorial from './pages/Editorial.jsx';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -21,7 +22,9 @@ export default function App() {
         <div className="wrapper site-header__inner">
           <Link className="site-title" to="/">Картинная галерея</Link>
           <nav aria-label="Основное меню">
-            <Link to="/">Каталог</Link>
+            <Link to="/">Картины</Link>
+            <Link to="/artists">Художники</Link>
+            <Link to="/news">Новости</Link>
             <Link to="/admin">Управление</Link>
           </nav>
         </div>
@@ -30,6 +33,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Catalog />} />
           <Route path="/paintings/:id" element={<Painting />} />
+          <Route path="/artists/:id?" element={<Editorial section="artists" />} />
+          <Route path="/news/:id?" element={<Editorial section="news" />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={
             <section className="page-heading">

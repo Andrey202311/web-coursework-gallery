@@ -24,8 +24,8 @@ final class Painting
     public function findById(int $id): ?array
     {
         $rows = $this->db->select(
-            'SELECT id, section_id, title, author, year, genre, image, short_text, full_text
-             FROM paintings WHERE id = :id',
+            'SELECT p.*, a.id AS artist_id FROM paintings p
+             LEFT JOIN artists a ON a.name = p.author WHERE p.id = :id',
             ['id' => $id]
         );
 
@@ -43,17 +43,18 @@ final class Painting
     // Добавляет карточку и возвращает её идентификатор.
     public function create(array $fields): int
     {
-        $this->db->execute(
+        (new Artist($this->db))->ensureExists($fields['author']);
+        return $this->db->insert(
             'INSERT INTO paintings (section_id, title, author, year, genre, image, short_text, full_text)
              VALUES (:section_id, :title, :author, :year, :genre, :image, :short_text, :full_text)',
             $fields
         );
-        return $this->db->lastInsertId();
     }
 
     // Обновляет данные указанной карточки.
     public function update(int $id, array $fields): void
     {
+        (new Artist($this->db))->ensureExists($fields['author']);
         $this->db->execute(
             'UPDATE paintings SET section_id = :section_id, title = :title, author = :author,
              year = :year, genre = :genre, image = :image, short_text = :short_text, full_text = :full_text
@@ -62,6 +63,7 @@ final class Painting
         );
     }
 
+    // Удаляет указанную запись из таблицы картин.
     public function delete(int $id): void
     {
         $this->db->execute('DELETE FROM paintings WHERE id = :id', ['id' => $id]);

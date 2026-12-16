@@ -4,8 +4,8 @@ declare(strict_types=1);
 use Core\AdminSession;
 use Core\Response;
 
-require_once __DIR__ . '/../../core/Response.php';
-require_once __DIR__ . '/../../core/AdminSession.php';
+require_once __DIR__ . '/../../../core/Response.php';
+require_once __DIR__ . '/../../../core/AdminSession.php';
 
 AdminSession::start();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -22,10 +22,12 @@ if (!AdminSession::validToken()) {
 }
 
 if ($method === 'POST') {
+    // Проверяет логин и пароль администратора, полученные из формы входа.
     $data = json_decode((string) file_get_contents('php://input'), true);
+    $login = $data['login'] ?? null;
     $password = $data['password'] ?? null;
-    if (!is_string($password) || !AdminSession::signIn($password)) {
-        Response::json(['error' => 'Неверный пароль.'], 401);
+    if (!is_string($login) || !is_string($password) || !AdminSession::signIn($login, $password)) {
+        Response::json(['error' => 'Неверный логин или пароль.'], 401);
     }
 } else {
     AdminSession::signOut();

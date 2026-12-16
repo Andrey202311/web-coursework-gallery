@@ -10,6 +10,7 @@ services:
       - -ec
       - |
         chown www-data:www-data /var/www/html/img/uploads
+        php /var/www/html/core/migrate.php
         exec mivlgu-entrypoint.sh "$$@"
       - --
     command: [supervisord, -c, /etc/supervisor/conf.d/mivlgu.conf]
@@ -20,11 +21,15 @@ services:
       - ./frontend:/var/www/frontend
       - frontend_node_modules:/var/www/frontend/node_modules
       - uploads:/var/www/html/img/uploads
+      - ./database/comments.sql:/opt/gallery/comments.sql:ro
+      - ./database/editorial.sql:/opt/gallery/editorial.sql:ro
+      - ./database/catalog-expansion.sql:/opt/gallery/catalog-expansion.sql:ro
     environment:
       DB_HOST: db
       DB_NAME: gallery
       DB_USER: gallery
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     depends_on:
       db:
@@ -40,12 +45,24 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-gallery.sql:ro
+      - ./database/comments.sql:/docker-entrypoint-initdb.d/02-comments.sql:ro
     healthcheck:
       test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT id FROM sections LIMIT 1"']
       interval: 3s
       timeout: 4s
       retries: 30
       start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    profiles: [tools]
+    ports:
+      - "127.0.0.1:8082:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   frontend_node_modules:

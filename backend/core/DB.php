@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Core;
 
 use PDO;
+use PDOStatement;
 use Throwable;
 
 final class DB
@@ -26,21 +27,27 @@ final class DB
     // Читает строки из БД, передавая значения отдельно от SQL.
     public function select(string $sql, array $parameters = []): array
     {
-        $statement = $this->connection->prepare($sql);
-        $statement->execute($parameters);
-        return $statement->fetchAll();
+        return $this->prepare($sql, $parameters)->fetchAll();
     }
 
-    // Сохраняет изменения, подготовленные моделью.
-    public function execute(string $sql, array $parameters): void
+    // Добавляет запись и возвращает её идентификатор.
+    public function insert(string $sql, array $parameters): int
     {
-        $statement = $this->connection->prepare($sql);
-        $statement->execute($parameters);
-    }
-
-    public function lastInsertId(): int
-    {
+        $this->prepare($sql, $parameters);
         return (int) $this->connection->lastInsertId();
+    }
+
+    // Выполняет изменение и возвращает число затронутых строк.
+    public function execute(string $sql, array $parameters): int
+    {
+        return $this->prepare($sql, $parameters)->rowCount();
+    }
+
+    private function prepare(string $sql, array $parameters): PDOStatement
+    {
+        $statement = $this->connection->prepare($sql);
+        $statement->execute($parameters);
+        return $statement;
     }
 
     public function transaction(callable $operation): mixed

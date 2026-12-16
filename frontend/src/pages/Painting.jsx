@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { loadPaintings } from '../api/paintings.js';
+import Comments from './Comments.jsx';
 
 export default function Painting() {
   const { id } = useParams();
@@ -33,13 +34,18 @@ export default function Painting() {
           <header>
             <p className="genre">{painting.genre}</p>
             <h1>{painting.title}</h1>
-            <p className="muted">{painting.author}, {painting.year}</p>
+            <p className="muted">
+              {painting.artist_id
+                ? <Link to={'/artists/' + painting.artist_id}>{painting.author}</Link>
+                : painting.author}, {painting.year}
+            </p>
           </header>
           <figure><img src={painting.image} alt={painting.title} /></figure>
           <section aria-labelledby="about">
             <h2 id="about">О картине</h2>
             <p>{painting.full_text}</p>
           </section>
+          <Comments key={painting.id} paintingId={painting.id} />
         </article>
       )}
     </div>

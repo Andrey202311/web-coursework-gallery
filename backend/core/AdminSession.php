@@ -17,7 +17,7 @@ final class AdminSession
 
     public static function active(): bool
     {
-        return ($_SESSION['gallery_admin'] ?? false) === true;
+        return ($_SESSION['gallery_admin_authenticated'] ?? false) === true;
     }
 
     public static function token(): string
@@ -31,15 +31,19 @@ final class AdminSession
             && hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     }
 
-    public static function signIn(string $password): bool
+    public static function signIn(string $login, string $password): bool
     {
-        $expected = getenv('ADMIN_PASSWORD');
-        if ($expected === false || $expected === '' || !hash_equals($expected, $password)) {
+        $expectedLogin = getenv('ADMIN_LOGIN');
+        $expectedPassword = getenv('ADMIN_PASSWORD');
+        if ($expectedLogin === false || $expectedLogin === ''
+            || $expectedPassword === false || $expectedPassword === ''
+            || !hash_equals($expectedLogin, $login)
+            || !hash_equals($expectedPassword, $password)) {
             return false;
         }
 
         session_regenerate_id(true);
-        $_SESSION = ['gallery_admin' => true];
+        $_SESSION = ['gallery_admin_authenticated' => true];
         return true;
     }
 

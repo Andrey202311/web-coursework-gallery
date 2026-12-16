@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { deletePainting, readSession, savePainting, signIn, signOut } from '../api/admin.js';
 import { loadPaintings } from '../api/paintings.js';
 import PaintingForm from './PaintingForm.jsx';
+import ManageContent from './ManageContent.jsx';
 
 export default function Admin() {
   const [session, setSession] = useState(null);
+  const [resource, setResource] = useState('paintings');
   const [catalog, setCatalog] = useState(null);
   const [editor, setEditor] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -68,8 +71,8 @@ export default function Admin() {
 
   function login(event) {
     event.preventDefault();
-    const password = new FormData(event.currentTarget).get('password');
-    run(async () => setSession(await signIn(password, session.csrf)), 'Не удалось войти.');
+    const fields = new FormData(event.currentTarget);
+    run(async () => setSession(await signIn(fields.get('login'), fields.get('password'), session.csrf)), 'Не удалось войти.');
   }
 
   function logout() {
@@ -121,21 +124,32 @@ export default function Admin() {
       ) : <p role="status">Проверяем вход…</p>)}
       {session && !isAdmin && (
         <form className="admin-form login" onSubmit={login}>
-          <label>Пароль администратора
+          <label>Логин
+            <input name="login" autoComplete="username" required />
+          </label>
+          <label>Пароль
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
           <button className="button primary" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button>
         </form>
       )}
-      {isAdmin && catalogError && (
+      {isAdmin && <div className="actions admin-tabs" aria-label="Разделы управления">
+        {Object.entries({ paintings: 'Картины', sections: 'Разделы', artists: 'Художники', news: 'Новости', comments: 'Комментарии' })
+          .map(([key, label]) => <button key={key} type="button" aria-pressed={resource === key}
+            className={resource === key ? 'button primary' : 'button'} onClick={() => setResource(key)}>{label}</button>)}
+      </div>}
+      {isAdmin && resource !== 'paintings' && <ManageContent key={resource} resource={resource}
+        token={session.csrf} paintings={catalog?.paintings ?? []}
+        onChanged={() => setCatalogAttempt((attempt) => attempt + 1)} />}
+      {isAdmin && resource === 'paintings' && catalogError && (
         <div className="notice">
           <p role="alert">Не удалось загрузить список картин.</p>
           <button className="button" type="button" disabled={busy}
             onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Обновить список</button>
         </div>
       )}
-      {isAdmin && !catalog && !catalogError && <p role="status">Загружаем картины…</p>}
-      {isAdmin && catalog && (editor ? (
+      {isAdmin && resource === 'paintings' && !catalog && !catalogError && <p role="status">Загружаем картины…</p>}
+      {isAdmin && resource === 'paintings' && catalog && (editor ? (
         <PaintingForm key={editor.id ?? 'new'} painting={editor} sections={catalog.sections}
           busy={busy} onSave={save} onCancel={() => { setError(''); setEditor(null); }} />
       ) : (
@@ -148,7 +162,7 @@ export default function Admin() {
           </div>
           {pendingDelete && (
             <div className="notice">
-              <p>Удалить картину «{pendingDelete.title}»?</p>
+              <p>Удалить картину «{pendingDelete.title}» вместе с её комментариями?</p>
               <div className="actions">
                 <button className="button danger" type="button" disabled={busy} onClick={remove}>Удалить</button>
                 <button className="button" type="button" disabled={busy} onClick={() => setPendingDelete(null)}>Отмена</button>
@@ -162,6 +176,7 @@ export default function Admin() {
                 <img src={item.image} alt="" width="56" height="48" loading="lazy" />
                 <div><strong>{item.title}</strong><span>{item.author}</span></div>
                 <div className="actions">
+                  <Link className="button" to={`/paintings/${item.id}#comments`}>Комментарии</Link>
                   <button className="button" type="button" disabled={busy} onClick={() => openEditor(item.id)}>Изменить</button>
                   <button className="button" type="button" disabled={busy} onClick={() => {
                     setStatus(''); setPendingDelete(item);
